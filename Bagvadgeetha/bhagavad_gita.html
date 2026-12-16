@@ -90,6 +90,11 @@
   .audio .lab{margin-bottom:7px}
   .audio audio{width:100%;height:38px;display:block;filter:saturate(.9)}
   .audio-note{font-family:var(--f-ui);font-size:11px;color:var(--text-dim);margin-top:6px;display:none}
+  .speeds{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+  .speed{flex:0 0 auto;width:auto;cursor:pointer;padding:5px 11px;border-radius:999px;
+    font-family:var(--f-ui);font-size:11.5px;letter-spacing:.03em;
+    background:var(--surface-2);border:1px solid var(--border);color:var(--text-dim)}
+  .speed[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
 
   .card{margin-top:18px;background:var(--surface);border:1px solid var(--border);
         border-radius:16px;padding:clamp(18px,4.6vw,34px);position:relative;overflow:hidden}
@@ -187,6 +192,7 @@
     <div class="audio">
       <div class="lab" id="labAudio">అధ్యాయం ఆడియో</div>
       <audio id="player" controls preload="metadata" playsinline></audio>
+      <div class="speeds" id="speeds" role="group" aria-label="Playback speed"></div>
       <div class="audio-note" id="audioNote"></div>
     </div>
   </div>
@@ -423,6 +429,36 @@ function tryNextAudio(){
   try { $p.load(); } catch(e){}
 }
 $('player').addEventListener('error', tryNextAudio);
+
+/* ---------- playback speed ---------- */
+const SPEEDS = [0.75, 1, 1.25, 1.5];
+let rate = 1;
+try { const r = parseFloat(localStorage.getItem('gita-rate')); if (SPEEDS.includes(r)) rate = r; } catch(e){}
+
+(function buildSpeeds(){
+  const box = $('speeds');
+  SPEEDS.forEach(r => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'speed';
+    b.dataset.rate = r;
+    b.textContent = r + '\u00d7';
+    b.setAttribute('aria-pressed', r === rate ? 'true' : 'false');
+    b.addEventListener('click', () => setRate(r));
+    box.appendChild(b);
+  });
+})();
+
+function setRate(r){
+  rate = r;
+  try { $('player').playbackRate = r; } catch(e){}
+  document.querySelectorAll('.speed').forEach(b =>
+    b.setAttribute('aria-pressed', Number(b.dataset.rate) === r ? 'true' : 'false'));
+  try { localStorage.setItem('gita-rate', String(r)); } catch(e){}
+}
+
+$('player').addEventListener('loadedmetadata', () => { try { $('player').playbackRate = rate; } catch(e){} });
+$('player').addEventListener('play', () => { try { $('player').playbackRate = rate; } catch(e){} });
 
 /* ---------- copy buttons ---------- */
 let toastTimer = null;
